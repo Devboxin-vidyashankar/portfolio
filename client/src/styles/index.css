@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans/wdth.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Tokens. Components use names, never raw colours, so both themes stay complete. ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f1f1f0;
+  --surface: #fbfbfa;
+  --sunken: #e5e7ea;
+  --ink: #0b1630;
+  --soft: #3e4960;
+  --dim: #586379;
+  --line: #0b163024;
+  --electric: #1f55f0;
+  --accent: #1a4bd6;
+  --good: #0a7349;
+  --bad: #b3261e;
+  --panel: linear-gradient(180deg, #ffffff, #f8f8f7);
+  --panel-shadow: inset 0 1px 0 #fff, 0 0 0 1px #0b163014, 0 2px 3px #0b16300a, 0 28px 56px -34px #0b163059;
+  --frost: #fbfbfae0;
+  --stage: linear-gradient(180deg, #e3e6ea, #f3f4f4 58%, #eceded);
+  --section: clamp(4rem, 7vw, 7rem);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #06070b;
+  --surface: #0d1119;
+  --sunken: #0a0d14;
+  --ink: #eef2fa;
+  --soft: #b6c1d4;
+  --dim: #8a96ad;
+  --line: #b4c8ff24;
+  --electric: #2a60f5;
+  --accent: #8fb1ff;
+  --good: #6fdcaa;
+  --bad: #ff9f98;
+  --panel: linear-gradient(180deg, #131824f5, #0b0f18f5);
+  --panel-shadow: inset 0 1px 0 #ffffff1c, 0 0 0 1px #b4c8ff17, 0 34px 60px -34px #000;
+  --frost: #0d1119e0;
+  --stage: linear-gradient(180deg, #0a0e17, #0d121d 58%, #080a10);
+}
+
+@theme inline {
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-electric: var(--electric);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --ease-machine: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html { overflow-x: clip; background: var(--bg); color: var(--ink); scroll-padding-top: 4.5rem; -webkit-text-size-adjust: 100%; }
+  html.lenis { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: clip; }
+  body { margin: 0; font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; overflow-x: clip; }
+  #root { position: relative; isolation: isolate; min-height: 100svh; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: var(--electric); color: #fff; }
+}
+
+/* One family. Display sizes are set lighter, tighter and slightly narrower than text. */
+@utility display { font-stretch: 95%; font-weight: 500; letter-spacing: -0.045em; line-height: 0.98; }
+@utility wide { font-weight: 600; letter-spacing: -0.02em; }
+@utility gutter { padding-inline: max(1.25rem, 5vw, env(safe-area-inset-left)); }
+@utility frame { width: 100%; max-width: 92rem; margin-inline: auto; }
+@utility band { padding-block: var(--section); }
+
+@utility panel { background: var(--panel); box-shadow: var(--panel-shadow); }
+@utility frost { background: var(--frost); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -14px #0b163080; }
+
+/* Callouts: a leader line rises from the part and carries its name, as on a technical drawing. */
+.tag { width: 0; height: 0; pointer-events: none; }
+.tag::before { content: ""; position: absolute; left: -0.5px; bottom: 0; width: 1px; height: var(--lead, 2.4rem); background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.tag::after { content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1.5px var(--ink); }
+.tag > * { position: absolute; left: 0; bottom: var(--lead, 2.4rem); transform: translateX(-50%); white-space: nowrap; pointer-events: auto; border-radius: 6px; padding: 0.2rem 0.55rem; font-size: 0.875rem; line-height: 1.35; font-weight: 600; background: var(--frost); color: var(--soft); box-shadow: 0 0 0 1px var(--line); transition: background 0.25s, color 0.25s; }
+.tag > button:hover { color: var(--accent); }
+.tag[data-on="true"] { z-index: 10; }
+.tag[data-on="true"]::before { background: var(--electric); }
+.tag[data-on="true"]::after { background: var(--electric); box-shadow: 0 0 0 3px color-mix(in srgb, var(--electric) 30%, transparent); }
+.tag[data-on="true"] > * { background: var(--electric); color: #fff; }
+
+.tag[data-side="true"]::before { left: 0; bottom: -0.5px; width: 2.6rem; height: 1px; }
+.tag[data-side="true"] > * { left: 2.6rem; bottom: auto; top: 0; transform: translateY(-50%); }
+
+.backdrop-wash { background: var(--bg); }
+
+/* Labels pinned to 3D positions. Hidden until the scene is running, so they never pile up in a corner. */
+[data-node] { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; }
+html:not([data-gl="on"]) [data-node] { visibility: hidden !important; }
+.gl-fallback { display: none; }
+html[data-gl="off"] .gl-fallback { display: block; }
+html[data-gl="off"] .gl-only { display: none; }
+html[data-gl="off"] .parts-list { display: block; }
+
+.rise { animation: rise 0.9s var(--ease-machine) both; animation-delay: var(--d, 0s); }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+
+/* Headline words arrive from depth. */
+.words { perspective: 700px; }
+.word { display: inline-block; animation: word-in 1s var(--ease-machine) both; animation-delay: calc(var(--i) * 70ms + 80ms); transform-origin: 50% 100%; }
+@keyframes word-in { from { opacity: 0; transform: translateY(70%) rotateX(-50deg); } }
+
+.field { width: 100%; min-height: 3rem; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent); background: var(--surface); padding: 0.75rem 0.95rem; font-size: 1rem; color: var(--ink); transition: border-color 0.2s; }
+.field:hover { border-color: color-mix(in srgb, var(--ink) 60%, transparent); }
+.field:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.field[aria-invalid="true"] { border-color: var(--bad); }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}

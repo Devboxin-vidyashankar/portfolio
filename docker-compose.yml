@@ -1,0 +1,33 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL-/api}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Bundled Nginx (1) plus the outer proxy (1). Set to 1 if nothing sits in front of Nginx.
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_TO: ${MAIL_TO:-}
+      GITHUB_USERNAME: ${GITHUB_USERNAME:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
