@@ -1,8 +1,50 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { logoShape } from "@/components/3d/build";
 import { brain, masts, parts, portal, rand, signs, summit, type Shape } from "./layout";
+import { createLife } from "./life";
 import { atmosphere, createMaterials, groundMaterial, shader, skyMaterial, uniforms } from "./materials";
 import { blend, sample } from "./path";
+
+/** A crown of overlapping leaf clumps with ragged edges, lighter toward the top. */
+function foliage(small: boolean) {
+  const clumps = [[0, 0, 0, 0.36], [0.22, 0.08, 0.1, 0.25], [-0.21, 0.03, -0.12, 0.27], [0.03, 0.24, -0.04, 0.24], [-0.08, -0.04, 0.22, 0.24], [0.12, -0.1, -0.2, 0.23], [-0.18, 0.18, 0.12, 0.2]];
+  const list = clumps.map(([x, y, z, r], k) => {
+    const g = new THREE.IcosahedronGeometry(r, small ? 1 : 3), p = g.attributes.position, col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+      const n = Math.sin(vx * 61 + k) * Math.sin(vy * 53) * Math.sin(vz * 67), m = Math.sin(vx * 23 + vy * 31 + vz * 29);
+      p.setXYZ(i, vx * (1 + n * 0.34) + x, vy * (1 + n * 0.34) + y, vz * (1 + n * 0.34) + z);
+      const light = 0.55 + (vy + y + 0.45) * 0.5 + n * 0.55 + m * 0.12;
+      col.set([0.13 * light, 0.27 * light, 0.1 * light], i * 3);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  });
+  const out = mergeGeometries(list)!;
+  list.forEach((g) => g.dispose());
+  return out;
+}
+
+/** Body, glasshouse and four wheels. Vertex colours keep glass and tyres dark whatever the paint. */
+function carGeometry() {
+  const part = (g: THREE.BufferGeometry, shade: number) => {
+    const n = g.index ? g.toNonIndexed() : g;
+    n.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 3).fill(shade), 3));
+    return n;
+  };
+  const list = [
+    part(new RoundedBoxGeometry(1.85, 0.62, 4.3, 3, 0.24).translate(0, 0.68, 0), 1),
+    part(new RoundedBoxGeometry(1.66, 0.6, 2.2, 3, 0.26).translate(0, 1.2, -0.2), 0.06),
+    part(new RoundedBoxGeometry(1.6, 0.09, 1.5, 2, 0.04).translate(0, 1.5, -0.25), 1),
+    ...[-1, 1].flatMap((x) => [-1.4, 1.4].map((z) => part(new THREE.CylinderGeometry(0.37, 0.37, 0.28, 16).rotateZ(Math.PI / 2).translate(x * 0.84, 0.37, z), 0.025))),
+  ];
+  const out = mergeGeometries(list)!;
+  list.forEach((g) => g.dispose());
+  return out;
+}
 
 /** Builds the campus once, and returns the handful of things that change from frame to frame. */
 export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
@@ -11,6 +53,7 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
   const trash: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
   const materials = createMaterials();
+  (materials.of("leaf", "tree") as THREE.MeshStandardMaterial).vertexColors = true;
   trash.push(materials);
   const scale = small ? 0.5 : 1;
 
@@ -25,7 +68,7 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
   if (!small) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 10, far: 500 });
+    Object.assign(sun.shadow.camera, { left: -105, right: 105, top: 105, bottom: -105, near: 10, far: 520 });
     sun.shadow.autoUpdate = false;
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.6;
@@ -53,7 +96,7 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
     ring: new THREE.TorusGeometry(0.5, 0.014, 10, 96),
     arch: new THREE.TorusGeometry(0.5, 0.012, 8, 64, Math.PI),
     ball: new THREE.SphereGeometry(0.5, 20, 14),
-    tree: new THREE.IcosahedronGeometry(0.5, 2),
+    tree: foliage(small),
   };
   Object.values(geometry).forEach(keep);
   const groups = new Map<string, typeof parts>();
@@ -79,6 +122,11 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
     mesh.receiveShadow = !small && (m === "white" || m === "paving");
     scene.add(mesh);
   }
+
+  /* ---------- People at work and on their way ---------- */
+  const life = createLife(small);
+  scene.add(life.group);
+  trash.push(life);
 
   /* ---------- Signs ---------- */
   const signMeshes: THREE.Mesh[] = [];
@@ -275,7 +323,12 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
     scene.add(mesh);
     return mesh;
   };
-  const bodies = instanced(cars.length, materials.of("white", "box")), lamps = instanced(cars.length, materials.of("glow", "box"));
+  const car = carGeometry();
+  keep(car);
+  const paint = keep(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.5, roughness: 0.22 }));
+  const bodies = instanced(cars.length, paint, car), lamps = instanced(cars.length, materials.of("glow", "box"));
+  const tints = ["#f2f3f5", "#1c2330", "#8b929e", "#27457e", "#8e2f2c"].map((c) => new THREE.Color(c));
+  cars.forEach((_, i) => bodies.setColorAt(i, tints[i % tints.length]));
   const pods = instanced(flyers.length, materials.of("metal", "box"), geometry.ball), trails = instanced(flyers.length, materials.of("glow", "box"));
   const cabins = instanced(lifts.length, materials.of("warm", "box"));
   const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
@@ -288,8 +341,8 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
       /* The boulevard is kept clear where buildings stand on it. */
       const hide = !c.far && (z > 140 || z < -440);
       const k = hide ? 0 : 1;
-      place(bodies, i, c.x, 0.7, z, 1.8 * k, 0.8 * k, 4.2 * k);
-      place(lamps, i, c.x, 0.55, z, 1.9 * k, 0.14 * k, 4.3 * k);
+      place(bodies, i, c.x, 0, z, k, k, k);
+      place(lamps, i, c.x, 0.3, z, 1.9 * k, 0.08 * k, 4.3 * k);
     });
     flyers.forEach((f, i) => {
       const z = wrap(f.z + f.v * t), y = f.y + Math.sin(t * 0.4 + i) * 1.5;
@@ -357,6 +410,11 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
     };
     if (dark) { strip("#4f7dff", 3, 300, 40, 0, 500, 24); strip("#7b55ff", 2, -300, 60, -100, 300, 40); strip("#ffffff", 3, 0, 400, 100, 300, 60); }
     else { strip("#ffffff", 2.4, -250, 220, 120, 260, 120); strip("#6c7f9f", 1, 300, 30, -80, 700, 60); strip("#54678c", 1, -300, 14, 80, 600, 40); }
+    for (let i = 0; i < 70; i++) {
+      const a = (i / 70) * Math.PI * 2 + rand() * 0.05, h = 20 + rand() * 110, w = 14 + rand() * 22;
+      const m = new THREE.Mesh(geometry.box, new THREE.MeshBasicMaterial({ color: new THREE.Color(dark ? (i % 3 ? "#0b1028" : "#3a3560") : i % 3 ? "#6f7f99" : "#aab6c8") }));
+      m.position.set(Math.cos(a) * 260, h / 2 - 8, Math.sin(a) * 260); m.scale.set(w, h, w); s.add(m);
+    }
     const gen = new THREE.PMREMGenerator(renderer);
     const tex = keep(gen.fromScene(s, 0, 0.5, 1600).texture);
     gen.dispose();
@@ -375,13 +433,14 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
     uniforms.mix.value = mix;
     materials.paint(mix);
     fog.color.lerpColors(atmosphere.fog[0], atmosphere.fog[1], mix);
-    hemi.color.set("#ffffff").lerp(new THREE.Color("#4f63b8"), mix);
-    hemi.groundColor.set("#8e99ad").lerp(new THREE.Color("#0a0d1c"), mix);
-    hemi.intensity = THREE.MathUtils.lerp(0.75, 0.6, mix);
-    sun.color.set("#fff1da").lerp(new THREE.Color("#8ea6ff"), mix);
-    sun.intensity = THREE.MathUtils.lerp(2.1, 0.7, mix);
+    hemi.color.set("#cfe0ff").lerp(new THREE.Color("#4f63b8"), mix);
+    hemi.groundColor.set("#9a8a78").lerp(new THREE.Color("#0a0d1c"), mix);
+    hemi.intensity = THREE.MathUtils.lerp(0.72, 0.6, mix);
+    sun.color.set("#ffdcab").lerp(new THREE.Color("#8ea6ff"), mix);
+    sun.intensity = THREE.MathUtils.lerp(3.1, 0.7, mix);
+    life.theme(mix);
     violet.intensity = 1.1 * mix;
-    (shadows.material as THREE.ShadowMaterial).opacity = THREE.MathUtils.lerp(0.22, 0.34, mix);
+    (shadows.material as THREE.ShadowMaterial).opacity = THREE.MathUtils.lerp(0.36, 0.34, mix);
     halos[0].opacity = 0.05 + 0.6 * mix;
     halos[1].opacity = 0.04 + 0.55 * mix;
     scene.environment = env[mix > 0.5 ? 1 : 0];
@@ -413,16 +472,17 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
     ahead.multiplyScalar(80).add(camera.position).setY(0);
     if (!small && anchor.distanceTo(ahead) > 36) {
       anchor.copy(ahead);
-      sun.position.set(ahead.x - 120, 190, ahead.z + 110);
+      sun.position.set(ahead.x - 150, 120, ahead.z + 100);
       sun.target.position.copy(ahead);
       sun.target.updateMatrixWorld();
       sun.shadow.needsUpdate = true;
-    } else if (small) sun.position.set(-120, 190, 110);
+    } else if (small) sun.position.set(-150, 120, 100);
 
     if (t !== time) {
       time = t;
       uniforms.time.value = t;
       traffic(t);
+      life.step(t);
       network.rotation.y = t * 0.09;
       for (const f of floaters) { f.m.position.y = f.y + Math.sin(t * 0.55 + f.phase) * 0.6; if (f.spin) f.m.rotation.y = t * f.spin + f.phase; }
     }

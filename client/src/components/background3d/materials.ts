@@ -11,9 +11,9 @@ type Pair = [string, string];
 const pair = ([a, b]: Pair) => [new THREE.Color(a), new THREE.Color(b)] as const;
 
 export const atmosphere = {
-  top: pair(["#8fb6ee", "#02040f"]),
-  horizon: pair(["#e8eff8", "#1d2257"]),
-  fog: pair(["#dfe8f4", "#0c1130"]),
+  top: pair(["#4f86d8", "#02040f"]),
+  horizon: pair(["#f4e3cf", "#241f55"]),
+  fog: pair(["#d9dbe0", "#0c1130"]),
   ground: pair(["#cfd5de", "#080b16"]),
 };
 
@@ -33,10 +33,45 @@ const DECL = `#include <common>\nvarying vec3 vL; varying vec3 vLN; varying floa
 
 /** Curtain wall: mullions, floor bands, and rooms that light up after dark. Lines fade out before they can shimmer. */
 function facade(day: string, night: string, round: boolean) {
-  const m = new THREE.MeshStandardMaterial({ metalness: 0.75, roughness: 0.12 });
+  const m = new THREE.MeshStandardMaterial({ metalness: 0.75, roughness: 0.07 });
   m.onBeforeCompile = (s) => {
     injectLocal(s);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", DECL)
+    /* World directions along the wall and out of it, to look into the rooms behind the glass. */
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vT; varying vec3 vN; varying vec3 vRay;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        vec3 tl=${round ? "vec3(-position.z,0.,position.x)" : "(abs(normal.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.))"};
+        mat3 wm=mat3(instanceMatrix);
+        vT=normalize(wm*(tl+vec3(1e-5,0.,0.))); vN=normalize(wm*normal);
+        vRay=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz-cameraPosition;`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", DECL + `
+      varying vec3 vT; varying vec3 vN; varying vec3 vRay;
+      /* Interior mapping: a ray traced into a box-shaped room, with its ceiling lights, floor, back wall and someone inside. */
+      vec3 room(vec2 at, vec3 dir, float id){
+        vec3 size=vec3(4.2,3.4,5.);
+        vec3 p=vec3(fract(at.x/size.x)*size.x, fract(at.y/size.y)*size.y, 0.);
+        vec3 t3=(step(0.,dir)*size-p)/(dir+sign(dir)*1e-4);
+        t3.z=dir.z>0.?t3.z:1e4;
+        float t=min(min(t3.x,t3.y),t3.z); vec3 q=p+dir*t;
+        float seed=hash(floor(at/size.xy)+id*13.);
+        vec3 col;
+        if(t==t3.y && dir.y>0.){ col=vec3(.62,.64,.66)+step(abs(fract(q.z/1.6)-.5),.09)*step(abs(q.x-2.1),1.4)*.8; }
+        else if(t==t3.y){ col=vec3(.2,.15,.11)*(1.+.2*step(.5,fract(q.x*1.4))); }
+        else if(t==t3.z){ col=mix(vec3(.55,.56,.58),vec3(.2,.34,.56),step(.7,seed));
+          col*=1.-.55*step(abs(q.x-1.+seed),.55)*step(abs(q.y-1.5),.36); }
+        else col=vec3(.34,.36,.4);
+        col*=1.-.45*q.z/size.z;
+        /* A desk and a figure, half way back. */
+        float td=(2.2-p.z)/max(dir.z,1e-3); vec3 h=p+dir*td;
+        if(dir.z>0. && td<t && seed>.3){
+          float x=h.x-1.-seed*2.2;
+          float body=step(length(vec2(x*1.9,h.y-1.05)),.52), head=step(length(vec2(x,h.y-1.62)),.17);
+          float top=step(abs(h.y-.82),.06)*step(abs(x),.95), screen=step(abs(x-.6),.3)*step(abs(h.y-1.14),.2);
+          col=mix(col,vec3(.05,.06,.09),max(body,head));
+          col=mix(col,vec3(.09,.07,.05),top);
+          col=mix(col,vec3(.35,.6,1.)*1.4,screen);
+        }
+        return col*(.7+.5*seed);
+      }`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
         float side=step(abs(vLN.y),.5);
         float u=${round ? "atan(vL.z,vL.x)*length(vL.xz)" : "(abs(vLN.x)>.5?vL.z:vL.x)"};
@@ -51,13 +86,21 @@ function facade(day: string, night: string, round: boolean) {
       .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
         metalnessFactor=mix(metalnessFactor,.15,matte);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-        float room=hash(floor(cell*vec2(.5,1.))+vId*31.);
-        float lit=mix(.11, step(.66,room), near)*side*(1.-frame);
-        vec3 tone=mix(vec3(.45,.62,1.),vec3(1.,.82,.6),step(.83,room));
-        totalEmissiveRadiance+=tone*lit*uMix*(.35+.75*hash(floor(cell)+3.));`);
+        float unit=hash(floor(cell*vec2(.5,1.))+vId*31.);
+        float on=step(.5,unit);
+        float lit=mix(.14, on, near)*side*(1.-frame);
+        vec3 tone=mix(vec3(.62,.74,1.),vec3(1.,.8,.55),step(.7,unit));
+        float glassy=side*(1.-frame)*near;
+        vec3 ray=normalize(vRay);
+        vec3 dir=vec3(dot(ray,vT), ray.y, max(-dot(ray,vN),.02));
+        vec3 inside=room(vec2(u,vY), dir, vId);
+        /* Glass shows more of the room face-on, and more of the sky at a glance. */
+        float through=glassy*(1.-pow(1.-clamp(dir.z,0.,1.),3.))*.9;
+        totalEmissiveRadiance+=inside*through*mix(.34, mix(.06,1.25,on), uMix)*mix(vec3(1.),tone,uMix);
+        totalEmissiveRadiance+=tone*mix(.14,on,near*.0)*(1.-near)*side*(1.-frame)*uMix*.55;`);
   };
   m.customProgramCacheKey = () => `facade${round}`;
-  return { m, colors: pair([day, night]), env: [0.95, 1.5] };
+  return { m, colors: pair([day, night]), env: [1.1, 1.5] };
 }
 
 /** Server rack: trays with blinking indicators on the front and back. */
@@ -99,7 +142,9 @@ export function createMaterials() {
     glow: plain("#3f86ff", "#4f8dff", 0, 0.4, [0.2, 0.2], [0.75, 2.6]),
     violet: plain("#7a68f0", "#8a6bff", 0, 0.4, [0.2, 0.2], [0.55, 2.3]),
     warm: plain("#fff3dc", "#ffd9a0", 0, 0.4, [0.3, 0.3], [0.25, 2.4]),
-    leaf: plain("#6f9d7d", "#13302e", 0, 0.85, [0.7, 0.6]),
+    leaf: plain("#ffffff", "#2c4a48", 0, 0.9, [0.45, 0.5]),
+    grass: plain("#5d7d45", "#0d2118", 0, 0.95, [0.35, 0.4]),
+    wood: plain("#b08a62", "#6e5138", 0, 0.55, [0.6, 0.7], [0.05, 0.6]),
   };
   const roundGlass = round.glassTeal;
   const all: Entry[] = [...Object.values(lib), roundGlass];
@@ -137,13 +182,13 @@ export const groundMaterial = () => shader({
     float band(float d,float half_){ float a=fwidth(d); return 1.-smoothstep(half_-a,half_+a,abs(d)); }
     void main(){
       vec3 c=mix(uDay,uNight,uMix);
-      vec2 g=vW.xz/6.; vec2 fw=fwidth(g); vec2 f=abs(fract(g)-.5);
+      vec2 g=vW.xz/2.4; vec2 fw=fwidth(g); vec2 f=abs(fract(g)-.5);
       float near=1.-smoothstep(.1,.5,max(fw.x,fw.y));
       float joint=max(smoothstep(.5-fw.x*1.5,.5,f.x),smoothstep(.5-fw.y*1.5,.5,f.y))*near;
-      c*=1.+(hash(floor(g))-.5)*.07*near; c=mix(c,c*(1.+mix(-.12,.9,uMix)),joint);
+      c*=1.+(hash(floor(g))-.5)*.13*near+(hash(floor(vW.xz/19.))-.5)*.08+(hash(floor(vW.xz*7.))-.5)*.06*near; c=mix(c,c*(1.+mix(-.12,.9,uMix)),joint);
       float main_=band(vW.x,7.), side=max(band(abs(vW.x)-78.,5.), band(mod(vW.z+40.,160.)-80.,4.)*step(30.,abs(vW.x)));
       vec3 road=mix(vec3(.56,.6,.67),vec3(.018,.022,.036),uMix);
-      c=mix(c,road,max(main_,side));
+      c=mix(c,road*(1.+(hash(floor(vW.xz*5.))-.5)*.14),max(main_,side));
       float dash=step(.5,fract(vW.z/7.))*band(vW.x,.16)*near;
       c=mix(c,mix(vec3(.96),vec3(.16,.22,.4),uMix),dash);
       float kerb=band(abs(vW.x)-7.3,.2)+band(abs(abs(vW.x)-78.)-5.3,.2);
@@ -180,7 +225,7 @@ export const skyMaterial = () => new THREE.ShaderMaterial({
       float cl=noise(q)*.6+noise(q*2.7)*.3+noise(q*7.)*.1;
       c=mix(c,vec3(1.),smoothstep(.52,.86,cl)*(1.-uMix)*smoothstep(.03,.25,d.y)*.75);
       float s=max(0.,dot(d,normalize(vec3(-.45,.42,-.78))));
-      c+=(1.-uMix)*vec3(1.,.95,.84)*(pow(s,420.)*.9+pow(s,8.)*.16);
+      c+=(1.-uMix)*vec3(1.,.86,.62)*(pow(s,420.)*1.3+pow(s,8.)*.3);
       c+=uMix*vec3(.7,.78,1.)*(smoothstep(.99955,.99975,s)*.9+pow(s,60.)*.16);
       vec3 st=floor(d*260.); float star=step(.9975,hash(st.xy+st.z*7.));
       c+=star*uMix*smoothstep(.12,.4,d.y)*(.4+.4*sin(uTime*1.7+hash(st.xz)*40.))*.8;

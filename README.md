@@ -99,6 +99,8 @@ All paths are under `client/src/components/background3d/`.
 
 - `path.ts` is the camera route. A waypoint with `section: "id"` is where the camera stands when that page section is in view,
   so reordering or resizing sections needs no other change. `shift` moves the view beside the text, `calm` veils it.
+- `life.ts` draws the people and their desks: one shared figure for walkers and one for seated workers, animated in the shader.
+  `layout.ts` says where each one sits or walks.
 - `layout.ts` places every structure, as plain data. `npm test` fails if the camera route runs into one.
 - `scene.ts` builds it (instanced, one draw call per shape and material) and animates traffic, data streams, the neural network
   and lifts. `materials.ts` holds the day and night looks and the façade, ground and sky shaders.

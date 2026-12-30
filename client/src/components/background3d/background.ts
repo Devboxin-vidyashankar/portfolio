@@ -53,7 +53,7 @@ export function createBackground(renderer: THREE.WebGLRenderer, small: boolean) 
       campus.resolution(renderer.getPixelRatio());
       const calm = campus.frame(u, still ? 0 : t, width, height, bank, still ? 0 : px, still ? 0 : py);
       veil.uniforms.uColor.value.lerpColors(bg[0], bg[1], mix);
-      veil.uniforms.uCalm.value = calm * THREE.MathUtils.lerp(1, 0.9, mix);
+      veil.uniforms.uCalm.value = calm * THREE.MathUtils.lerp(0.55, 0.6, mix);
       /* The hero's text sits on the left, over a clearer wash. On phones it is above and below the city. */
       const hero = 1 - THREE.MathUtils.smoothstep(u, 0, 1.6 / (route.length - 1));
       veil.uniforms.uSide.value = width > 1023 ? hero * 0.8 : 0;

@@ -104,7 +104,7 @@ html[data-gl="off"][data-theme="dark"] .backdrop-wash { background: linear-gradi
 
 /* A soft, edgeless backing that keeps text readable over the 3D campus. */
 :where(.soft-pad) { position: relative; }
-.soft-pad::before { content: ""; position: absolute; inset: -0.5rem -1rem; z-index: -1; border-radius: 1.5rem; background: color-mix(in srgb, var(--bg) 82%, transparent); box-shadow: 0 0 34px 22px color-mix(in srgb, var(--bg) 66%, transparent); pointer-events: none; }
+.soft-pad::before { content: ""; position: absolute; inset: -0.5rem -1rem; z-index: -1; border-radius: 1.5rem; background: color-mix(in srgb, var(--bg) 76%, transparent); box-shadow: 0 0 30px 18px color-mix(in srgb, var(--bg) 58%, transparent); pointer-events: none; }
 html[data-gl="off"] .soft-pad::before { display: none; }
 
 /* Labels pinned to 3D positions. Hidden until the scene is running, so they never pile up in a corner. */
