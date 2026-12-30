@@ -18,6 +18,8 @@ WORKDIR /app
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY server/ ./
+# The chat assistant's knowledge is generated from the site's content.
+COPY client/src/data /client/src/data
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-alpine AS api

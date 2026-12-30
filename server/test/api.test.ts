@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
+import { createChat } from "../src/services/chat.js";
+import { retrieve } from "../src/services/retrieval.js";
 import { createGithub } from "../src/services/github.js";
 
 const env = loadEnv({ NODE_ENV: "test", LOG_LEVEL: "silent", CORS_ORIGINS: "https://example.com" });
@@ -85,5 +87,56 @@ describe("github", () => {
     const s = createGithub(gh, (async () => new Response("", { status: 500 })) as unknown as typeof fetch)!;
     const r = await request(createApp(env, { mailer: null, github: s })).get("/api/github");
     expect(r.status).toBe(204);
+  });
+});
+
+describe("chat", () => {
+  const ask = { messages: [{ role: "user", content: "What does he do?" }] };
+  const app = (reply: () => AsyncIterable<string>, e = env) => createApp(e, { mailer: null, github: null, chat: { reply } });
+  const hello = async function* () { yield "Full stack "; yield "development."; };
+
+  it("streams the answer", async () => {
+    const r = await request(app(hello)).post("/api/chat").send(ask);
+    expect(r.headers["content-type"]).toContain("text/event-stream");
+    expect(r.text).toBe('data: {"t":"Full stack "}\n\ndata: {"t":"development."}\n\ndata: {"done":true}\n\n');
+  });
+  it("rejects a conversation that does not end with the visitor", async () => {
+    const r = await request(app(hello)).post("/api/chat").send({ messages: [...ask.messages, { role: "assistant", content: "Hi" }] });
+    expect(r.status).toBe(422);
+  });
+  it("accepts a long Hindi conversation", async () => {
+    const messages = [...Array.from({ length: 5 }, () => [{ role: "user", content: "क".repeat(900) }, { role: "assistant", content: "क".repeat(2000) }]).flat(), ...ask.messages];
+    expect((await request(app(hello)).post("/api/chat").send({ messages })).status).toBe(200);
+  });
+  it("says so when no key is configured", async () => {
+    expect((await request(createApp(env, { mailer: null, github: null })).post("/api/chat").send(ask)).status).toBe(503);
+  });
+  it("hides provider errors", async () => {
+    const r = await request(app(async function* () { throw new Error("secret detail"); })).post("/api/chat").send(ask);
+    expect(r.status).toBe(502);
+    expect(r.text).not.toContain("secret");
+  });
+  it("stops at the daily limit", async () => {
+    const a = app(hello, { ...env, CHAT_DAILY_LIMIT: 1 });
+    await request(a).post("/api/chat").send(ask);
+    expect((await request(a).post("/api/chat").send(ask)).status).toBe(429);
+  });
+});
+
+describe("chat knowledge", () => {
+  it.each([["What is HISAAB?", "Project HISAAB"], ["उसकी पढ़ाई क्या है?", "## Education"], ["Which payment gateways can he integrate?", "Razorpay"], ["उसका अनुभव बताओ", "## Experience"]])("finds the details for %s", (q, expected) => {
+    expect(retrieve(q)).toContain(expected);
+  });
+  it("sends Groq a small request and reads its stream", async () => {
+    const f = vi.fn(async (_url: string, _init: RequestInit) => new Response('data: {"choices":[{"delta":{"content":"Hello"}}]}\n\ndata: [DONE]\n\n'));
+    const chat = createChat(loadEnv({ GROQ_API_KEY: "test" }), null, f as unknown as typeof fetch)!;
+    const turns = Array.from({ length: 11 }, (_, i) => ({ role: i % 2 ? "assistant" as const : "user" as const, content: "projects skills ai ".repeat(50) }));
+    let out = "";
+    for await (const t of chat.reply(turns, new AbortController().signal)) out += t;
+    expect(out).toBe("Hello");
+    const [url, init] = f.mock.calls[0]!;
+    expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
+    // Roughly four characters a token, against a limit of 8,000 tokens a minute.
+    expect(String(init.body).length).toBeLessThan(22_000);
   });
 });

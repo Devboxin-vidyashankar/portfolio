@@ -4,3 +4,4 @@
 **/.env.*
 .git
 *.md
+server/src/generated

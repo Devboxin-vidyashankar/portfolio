@@ -20,6 +20,12 @@ const schema = z.object({
   MAIL_TO: optional,
   GITHUB_USERNAME: optional,
   GITHUB_TOKEN: optional,
+  /** Without a key the chat assistant says it is not connected. */
+  GROQ_API_KEY: optional,
+  CHAT_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("openai/gpt-oss-120b")),
+  CHAT_BASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().default("https://api.groq.com/openai/v1").transform((u) => u.replace(/\/+$/, ""))),
+  /** Answers per day across all visitors. */
+  CHAT_DAILY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().default(300)),
 });
 
 export type Env = z.infer<typeof schema>;

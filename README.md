@@ -8,7 +8,7 @@ architecture stair, an agent processing line and one scene for each project.
 | Part | Stack |
 |---|---|
 | `client/` | React, Vite, TypeScript, Tailwind CSS, Three.js (React Three Fiber), GSAP, Framer Motion, Lenis |
-| `server/` | Node.js, Express, TypeScript, Zod, Nodemailer. Contact form and GitHub data only |
+| `server/` | Node.js, Express, TypeScript, Zod, Nodemailer. Contact form, GitHub data and the chat assistant |
 | Root | Dockerfile (two targets), Docker Compose, Nginx |
 
 There is no database: nothing on the site needs to be stored.
@@ -59,6 +59,18 @@ cd client && npm install && npm run dev      # site on http://localhost:5173, in
 Set `SMTP_HOST`, `MAIL_FROM` and `MAIL_TO` (plus `SMTP_USER` and `SMTP_PASS` if your provider needs them).
 Without them the form tells visitors that the message was not sent.
 Messages are validated on both sides, limited to 5 per 15 minutes per address, and filtered with a hidden field and a timing check.
+
+## Chat assistant
+
+The "Ask about me" button opens an assistant that answers from the site's content, by text or voice.
+
+- It runs on Groq. Set `GROQ_API_KEY` in `.env` (from https://console.groq.com/keys). Without it the assistant says it is not connected.
+- Its knowledge is generated from `client/src/data` by `server/scripts/knowledge.ts`, before dev, build and test. After editing content,
+  restart the API. Each question is sent with a short summary of the site plus the sections that match it
+  (`server/src/services/retrieval.ts`), because Groq limits tokens per minute. A few sentences written directly in section components are repeated in that script.
+- `CHAT_MODEL` picks the model and `CHAT_DAILY_LIMIT` caps answers per day. Each visitor address gets 20 questions per 10 minutes.
+- Voice uses the browser's own speech recognition and speech synthesis (English and Hindi). Recognition works in Chrome, Edge and Safari,
+  needs HTTPS or localhost, and the browser may send the audio to its own speech service. Where it is missing, the mic button is hidden.
 
 ## Deploy with Docker
 

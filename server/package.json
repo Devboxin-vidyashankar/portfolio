@@ -4,6 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "knowledge": "tsx scripts/knowledge.ts",
+    "predev": "npm run knowledge",
+    "prebuild": "npm run knowledge",
+    "pretest": "npm run knowledge",
+    "pretypecheck": "npm run knowledge",
     "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
