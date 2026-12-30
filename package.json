@@ -1,0 +1,12 @@
+{
+  "name": "portfolio-api-service",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "cd server && npm ci --include=dev && npm run build",
+    "start": "node server/dist/index.js"
+  }
+}
