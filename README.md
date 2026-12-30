@@ -31,7 +31,7 @@ Then set `showPlaceholders: false` in `site.ts`. Anything still empty is hidden.
   Until then the button reads "Request Resume" and opens the contact form.
 - **Screenshots:** add a file to `client/public/images/` and set `thumbnail: "/images/name.webp"`.
   It appears in the case study, below the features.
-- **Portrait:** not shown on the site. `profile.webp` stays in `client/public/images/` and is only named in the structured data
+- **Portrait:** shown only as the Vidya AI Agent icon (`client/public/images/agent-avatar.jpg`). `profile.webp` stays in `client/public/images/` and is only named in the structured data
   for search engines (`scripts/seo.ts`).
 
 Other content: `about.ts`, `skills.ts`, `architecture.ts`, `ai.ts`, `process.ts`. A skill marked `exploring` is shown
@@ -62,7 +62,7 @@ Messages are validated on both sides, limited to 5 per 15 minutes per address, a
 
 ## Chat assistant
 
-The "Ask about me" button opens an assistant that answers from the site's content, by text or voice.
+The photo button, "Vidya AI Agent", opens a 3D conference room where the agent answers from the site's content, by text or voice.
 
 - It runs on Groq. Set `GROQ_API_KEY` in `.env` (from https://console.groq.com/keys). Without it the assistant says it is not connected.
 - Its knowledge is generated from `client/src/data` by `server/scripts/knowledge.ts`, before dev, build and test. After editing content,

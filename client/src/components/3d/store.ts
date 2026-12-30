@@ -39,3 +39,12 @@ export const stages = {
 /** With reduced motion, frames are only drawn for a moment after something changed. */
 export const demand = { until: 0 };
 export const kick = (ms = 900) => { demand.until = Math.max(demand.until, performance.now() + ms); };
+
+/** Set while something opaque covers the whole page, so the canvas behind it stops drawing. */
+let covered = false;
+const coverSubs = new Set<() => void>();
+export const cover = {
+  subscribe: (f: () => void) => { coverSubs.add(f); return () => { coverSubs.delete(f); }; },
+  get: () => covered,
+  set: (v: boolean) => { if (v === covered) return; covered = v; coverSubs.forEach((f) => f()); if (!v) kick(); },
+};

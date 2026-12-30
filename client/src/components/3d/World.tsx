@@ -3,7 +3,7 @@ import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useMedia, useReducedMotion } from "@/hooks/useMedia";
 import { onTheme } from "@/hooks/useTheme";
-import { demand, kick, stages, type StageEntry } from "./store";
+import { cover, demand, kick, stages, type StageEntry } from "./store";
 import { clock, StageContext, type Runtime } from "./runtime";
 import { createTheme, setTime, shadowCatcher, themeMix, type ThemeState } from "./materials";
 import { createBackground } from "@/components/background3d/background";
@@ -253,6 +253,7 @@ export default function World() {
   /* The screen's own resolution, up to 2x. */
   const dpr = Math.min(window.devicePixelRatio, 2);
   const still = reduced || slow;
+  const covered = useSyncExternalStore(cover.subscribe, cover.get);
 
   useEffect(() => {
     pointer.x = window.innerWidth * 0.6; pointer.y = window.innerHeight * 0.45;
@@ -270,13 +271,14 @@ export default function World() {
     <div className={touch ? "absolute inset-x-0 top-0 h-lvh" : "fixed inset-x-0 top-0 h-lvh"}>
       <Canvas
         dpr={dpr}
+        frameloop={covered ? "never" : "always"}
         shadows={{ type: THREE.PCFShadowMap }}
         camera={{ position: [0, 0, 5], fov: 40, near: 0.1, far: 10 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance", stencil: false, toneMapping: THREE.NeutralToneMapping }}
         resize={{ scroll: false }}
         style={{ pointerEvents: "none" }}
       >
-        {!still && <Governor onLighten={() => setLight(true)} onGiveUp={() => { setSlow(true); kick(3000); }} />}
+        {!still && !covered && <Governor onLighten={() => setLight(true)} onGiveUp={() => { setSlow(true); kick(3000); }} />}
         <Scenes still={still} small={small} touch={touch} slow={slow || light} />
       </Canvas>
     </div>
