@@ -4,7 +4,11 @@ import type { GithubService } from "./github.js";
 import { retrieve } from "./retrieval.js";
 
 export interface ChatTurn { role: "user" | "assistant"; content: string }
-export interface ChatService { reply(turns: ChatTurn[], signal: AbortSignal): AsyncIterable<string> }
+export interface ChatService {
+  reply(turns: ChatTurn[], signal: AbortSignal): AsyncIterable<string>;
+  /** Speech to text. `type` is the recording's media type. */
+  transcribe(audio: Buffer, type: string, language: "en" | "hi"): Promise<string>;
+}
 
 /** Older turns are dropped to stay inside the per-minute token limit. */
 const HISTORY = 3500;
@@ -37,6 +41,20 @@ export function createChat(env: Env, github: GithubService | null, fetcher: type
   const reasoning = model.includes("gpt-oss") ? { reasoning_effort: "low", include_reasoning: false } : {};
 
   return {
+    async transcribe(audio, type, language) {
+      const form = new FormData();
+      // The provider tells the format by the file name.
+      const ext = /mp4|m4a|aac/.test(type) ? "m4a" : type.includes("ogg") ? "ogg" : type.includes("wav") ? "wav" : "webm";
+      form.set("file", new Blob([new Uint8Array(audio)], { type }), `question.${ext}`);
+      form.set("model", "whisper-large-v3-turbo");
+      form.set("language", language);
+      // Spells the names it would otherwise guess at.
+      form.set("prompt", "Vidyashankar Yadav, HISAAB, SIDI ERP, React, Node.js, Flutter, FastAPI.");
+      const res = await fetcher(`${env.CHAT_BASE_URL}/audio/transcriptions`, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form, signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) throw Object.assign(new Error("transcription error"), { status: res.status });
+      return ((await res.json()) as { text?: string }).text?.trim() ?? "";
+    },
+
     async *reply(turns, signal) {
       const asked = turns.filter((t) => t.role === "user").map((t) => t.content);
       const live = github ? (await github.get())?.repos ?? [] : [];

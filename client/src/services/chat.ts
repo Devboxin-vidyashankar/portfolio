@@ -30,3 +30,11 @@ export async function streamChat(turns: ChatTurn[], onText: (t: string) => void,
     }
   }
 }
+
+/** Sends one recorded question and returns what was said. */
+export async function transcribe(audio: Blob, lang: "en" | "hi", signal: AbortSignal): Promise<string> {
+  const res = await fetch(`${apiBase}/transcribe?lang=${lang}`, { method: "POST", headers: { "Content-Type": audio.type }, body: audio, signal });
+  const body = (await res.json().catch(() => null)) as { text?: string; error?: { message?: string } } | null;
+  if (!res.ok) throw new Error(body?.error?.message ?? "Your voice could not be processed. Please try again.");
+  return body?.text ?? "";
+}

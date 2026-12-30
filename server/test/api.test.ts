@@ -92,7 +92,7 @@ describe("github", () => {
 
 describe("chat", () => {
   const ask = { messages: [{ role: "user", content: "What does he do?" }] };
-  const app = (reply: () => AsyncIterable<string>, e = env) => createApp(e, { mailer: null, github: null, chat: { reply } });
+  const app = (reply: () => AsyncIterable<string>, e = env) => createApp(e, { mailer: null, github: null, chat: { reply, transcribe: async (_a: Buffer, _t: string, language: string) => `heard in ${language}` } });
   const hello = async function* () { yield "Full stack "; yield "development."; };
 
   it("streams the answer", async () => {
@@ -107,6 +107,13 @@ describe("chat", () => {
   it("accepts a long Hindi conversation", async () => {
     const messages = [...Array.from({ length: 5 }, () => [{ role: "user", content: "क".repeat(900) }, { role: "assistant", content: "क".repeat(2000) }]).flat(), ...ask.messages];
     expect((await request(app(hello)).post("/api/chat").send({ messages })).status).toBe(200);
+  });
+  it("turns a recording into text", async () => {
+    const r = await request(app(hello)).post("/api/transcribe?lang=hi").set("Content-Type", "audio/webm;codecs=opus").send(Buffer.alloc(5000, 1));
+    expect(r.body).toEqual({ text: "heard in hi" });
+  });
+  it("rejects an empty recording", async () => {
+    expect((await request(app(hello)).post("/api/transcribe").set("Content-Type", "audio/webm").send(Buffer.alloc(10))).status).toBe(422);
   });
   it("says so when no key is configured", async () => {
     expect((await request(createApp(env, { mailer: null, github: null })).post("/api/chat").send(ask)).status).toBe(503);

@@ -69,8 +69,8 @@ The photo button, "Vidya AI Agent", opens a 3D conference room where the agent a
   restart the API. Each question is sent with a short summary of the site plus the sections that match it
   (`server/src/services/retrieval.ts`), because Groq limits tokens per minute. A few sentences written directly in section components are repeated in that script.
 - `CHAT_MODEL` picks the model and `CHAT_DAILY_LIMIT` caps answers per day. Each visitor address gets 20 questions per 10 minutes.
-- Voice uses the browser's own speech recognition and speech synthesis (English and Hindi). Recognition works in Chrome, Edge and Safari,
-  needs HTTPS or localhost, and the browser may send the audio to its own speech service. Where it is missing, the mic button is hidden.
+- Voice questions are recorded in the browser and turned into text by Groq Whisper through `/api/transcribe`. Recording ends after a
+  pause or a second tap. It needs HTTPS or localhost. Answers are read with the browser's own voices.
 
 ## Deploy with Docker
 

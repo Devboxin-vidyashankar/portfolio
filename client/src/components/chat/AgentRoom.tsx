@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Dialog } from "radix-ui";
 import { Mic, SendHorizontal, Square, Volume2, VolumeX, X } from "lucide-react";
 import { site } from "@/data/site";
-import { streamChat, type ChatTurn } from "@/services/chat";
+import { streamChat, transcribe, type ChatTurn } from "@/services/chat";
 import { cn } from "@/utils/cn";
 import { cover } from "@/components/3d/store";
 import { scrollToId } from "@/utils/scroll";
 import { Answer } from "./Answer";
 import { Avatar } from "./Avatar";
 import { MeetingRoom, type Box, type Mood } from "./MeetingRoom";
-import { canListen, canSpeak, hush, listen, say, sentences, type VoiceLang } from "./speech";
+import { canListen, canSpeak, hush, listen, say, sentences, type Listening, type VoiceLang } from "./speech";
 
 const suggestions = [`What does ${site.firstName} do?`, "Which services does he provide?", "Tell me about his AI work", `${site.firstName} को क्या-क्या आता है?`];
 const icon = "grid size-11 shrink-0 place-items-center rounded-lg transition-colors disabled:opacity-40";
@@ -43,22 +43,25 @@ export default function AgentRoom({ open, onClose }: { open: boolean; onClose: (
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [aloud, setAloud] = useState(false);
-  const [lang, setLang] = useState<VoiceLang>("en-IN");
+  const [lang, setLang] = useState<VoiceLang>("en");
   const view = useViewport();
   const input = useRef<HTMLInputElement>(null);
   // State, not a ref: the dialog's content appears a moment after it opens.
   const [log, setLog] = useState<HTMLDivElement | null>(null);
   const request = useRef<AbortController | null>(null);
-  const stopMic = useRef<(() => void) | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const mic = useRef<Listening | null>(null);
+  const heard = useRef<AbortController | null>(null);
   /** Read inside the stream, so muting works while an answer is arriving. */
   const speaking = useRef(false);
 
   const silence = () => { speaking.current = false; hush(); };
-  const stop = () => { request.current?.abort(); stopMic.current?.(); silence(); };
+  const dropVoice = () => { mic.current?.cancel(); heard.current?.abort(); };
+  const stop = () => { request.current?.abort(); dropVoice(); silence(); };
 
-  useEffect(() => () => { request.current?.abort(); stopMic.current?.(); hush(); }, []);
+  useEffect(() => () => { request.current?.abort(); mic.current?.cancel(); heard.current?.abort(); hush(); }, []);
   // The page's own 3D rests while the room covers it.
-  useEffect(() => { cover.set(open); if (!open) { stopMic.current?.(); speaking.current = false; hush(); } return () => cover.set(false); }, [open]);
+  useEffect(() => { cover.set(open); if (!open) { mic.current?.cancel(); heard.current?.abort(); speaking.current = false; hush(); } return () => cover.set(false); }, [open]);
   // The greeting stays at the top until there is a conversation to follow.
   useEffect(() => { if (turns.length || error) log?.scrollTo({ top: log.scrollHeight }); }, [log, turns, error]);
 
@@ -94,20 +97,37 @@ export default function AgentRoom({ open, onClose }: { open: boolean; onClose: (
   }
 
   function talk() {
-    if (listening) { stopMic.current?.(); return; }
+    if (listening) { mic.current?.finish(); return; }
     silence(); setError(""); setListening(true);
-    stopMic.current = listen(lang, {
-      text: setDraft,
-      final: (t) => void ask(t, true),
+    // Lets the answer be read aloud later, on phones that only allow speech begun by a tap.
+    if (canSpeak) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+    mic.current = listen({
+      audio: (a) => void understand(a),
       error: setError,
       end: () => setListening(false),
     });
   }
 
+  async function understand(audio: Blob) {
+    const abort = new AbortController();
+    heard.current = abort;
+    setTranscribing(true);
+    try {
+      const text = await transcribe(audio, lang, abort.signal);
+      if (abort.signal.aborted) return;
+      if (text) await ask(text, true);
+      else setError("I could not make out any words. Please try again.");
+    } catch (e) {
+      if (!abort.signal.aborted) setError(e instanceof Error && e.name === "Error" ? e.message : "The assistant could not be reached. Please try again.");
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
   const submit = (e: FormEvent) => { e.preventDefault(); void ask(draft); };
   // The room covers the page, so it closes to show what was linked. The same link twice must still scroll there.
   const navigated = (url: string) => { onClose(); const id = url.split("#")[1]; if (id) setTimeout(() => scrollToId(id), 120); };
-  const mood: Mood = listening || draft ? "listening" : busy ? (turns.at(-1)?.role === "user" ? "thinking" : "answering") : "idle";
+  const mood: Mood = listening || draft ? "listening" : transcribing ? "thinking" : busy ? (turns.at(-1)?.role === "user" ? "thinking" : "answering") : "idle";
   const status = { idle: "Ready to answer", listening: "Listening", thinking: "Thinking", answering: "Answering" }[mood];
   const head = cn(icon, "text-[#b9c6e4] hover:bg-white/10 hover:text-white");
 
@@ -126,7 +146,7 @@ export default function AgentRoom({ open, onClose }: { open: boolean; onClose: (
                 <Dialog.Title className="wide m-0 truncate text-lg">Vidya AI Agent</Dialog.Title>
                 <p className="flex items-center gap-1.5 text-xs text-dim"><span className={cn("size-1.5 rounded-full bg-[#4ade9a]", mood !== "idle" && "animate-pulse")} />{status}</p>
               </div>
-              {canListen && <button type="button" onClick={() => setLang(lang === "en-IN" ? "hi-IN" : "en-IN")} title="Language you will speak" aria-label={`Voice input language: ${lang === "en-IN" ? "English" : "Hindi"}. Change`} className={cn(head, "font-semibold")}>{lang === "en-IN" ? "EN" : "हिं"}</button>}
+              {canListen && <button type="button" onClick={() => setLang(lang === "en" ? "hi" : "en")} title="Language you will speak" aria-label={`Voice input language: ${lang === "en" ? "English" : "Hindi"}. Change`} className={cn(head, "font-semibold")}>{lang === "en" ? "EN" : "हिं"}</button>}
               {canSpeak && <button type="button" aria-pressed={aloud} aria-label="Read answers aloud" title="Read answers aloud" onClick={() => { if (aloud) silence(); setAloud(!aloud); }} className={cn(head, aloud && "text-[#8fb1ff]")}>{aloud ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}</button>}
               <button type="button" aria-label="Leave the meeting room" title="Back to the website" onClick={onClose} className={head}><X className="size-5" /></button>
             </div>
@@ -148,13 +168,13 @@ export default function AgentRoom({ open, onClose }: { open: boolean; onClose: (
             </div>
 
             <form onSubmit={submit} className="flex items-center gap-1.5 border-t border-line p-2">
-              {canListen && <button type="button" onClick={talk} disabled={busy} aria-pressed={listening} aria-label={listening ? "Stop listening" : "Ask by voice"} title="Ask by voice" className={cn(head, listening && "animate-pulse bg-[#2a60f5] text-white")}><Mic className="size-5" /></button>}
-              <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} readOnly={listening} maxLength={1000} aria-label="Your question" placeholder={listening ? "Listening…" : "Type your question"} className="field min-w-0 flex-1" />
+              {canListen && <button type="button" onClick={talk} disabled={busy || transcribing} aria-pressed={listening} aria-label={listening ? "Stop and send" : "Ask by voice"} title={listening ? "Stop and send" : "Ask by voice"} className={cn(head, listening && "animate-pulse bg-[#2a60f5] text-white")}><Mic className="size-5" /></button>}
+              <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} readOnly={listening || transcribing} maxLength={1000} aria-label="Your question" placeholder={listening ? "Listening… pause or tap the mic to send" : transcribing ? "Understanding…" : "Type your question"} className="field min-w-0 flex-1" />
               {busy
                 ? <button type="button" onClick={stop} aria-label="Stop answering" className={cn(icon, "bg-white text-[#0b1224]")}><Square className="size-4" /></button>
                 : <button type="submit" disabled={!draft.trim()} aria-label="Send" className={cn(icon, "bg-[#2a60f5] text-white")}><SendHorizontal className="size-5" /></button>}
             </form>
-            <p className="px-3 pb-1.5 text-[0.7rem] text-dim">AI answers can be wrong. Questions go to an AI provider{canListen ? "; voice input is processed by your browser's speech service" : ""}.</p>
+            <p className="px-3 pb-1.5 text-[0.7rem] text-dim">AI answers can be wrong. Questions go to an AI provider{canListen ? ", including voice recordings" : ""}.</p>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -4,6 +4,20 @@ import { chatSchema } from "../validators/chat.js";
 
 const DAY = 86_400_000;
 
+/** Turns a recorded question into text. The body is the recording itself. */
+export const transcribeController = (chat: ChatService | null) => async (req: Request, res: Response) => {
+  const fail = (status: number, message: string) => { res.status(status).json({ error: { message } }); };
+  if (!chat) return fail(503, "Voice input is not connected yet. Please type your question.");
+  if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return fail(422, "The recording was empty. Please try again.");
+  try {
+    res.json({ text: await chat.transcribe(req.body, req.headers["content-type"]!, req.query.lang === "hi" ? "hi" : "en") });
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    req.log?.error({ status }, "transcribe: request failed");
+    fail(502, status === 429 ? "Voice input is busy right now. Please try again in a minute." : "Your voice could not be processed. Please try again.");
+  }
+};
+
 /** Streams the answer as server-sent events: {"t": text}, then {"done": true} or {"error": message}. */
 export function chatController(chat: ChatService | null, dailyLimit: number) {
   // A ceiling across all visitors, so a public endpoint cannot run up an open-ended bill.
