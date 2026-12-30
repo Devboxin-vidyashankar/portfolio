@@ -6,7 +6,7 @@ import { onTheme } from "@/hooks/useTheme";
 import { demand, kick, stages, type StageEntry } from "./store";
 import { clock, StageContext, type Runtime } from "./runtime";
 import { createTheme, setTime, shadowCatcher, themeMix, type ThemeState } from "./materials";
-import { Studio } from "./Studio";
+import { createBackground } from "@/components/background3d/background";
 import { resolveScene } from "./scenes";
 
 const FOV = 26;
@@ -178,8 +178,16 @@ function Conductor({ all, theme, still }: { all: Set<Runtime>; theme: ThemeState
 }
 
 /** Runs last: the background, then each visible stage in its own part of the canvas, then the page labels. */
-function Painter({ all, theme, still, touch }: { all: Set<Runtime>; theme: ThemeState; still: boolean; touch: boolean }) {
-  const { gl, scene, camera, size } = useThree();
+function Painter({ all, theme, still, small, touch, slow }: { all: Set<Runtime>; theme: ThemeState; still: boolean; small: boolean; touch: boolean; slow: boolean }) {
+  const { gl, size } = useThree();
+  const background = useRef<ReturnType<typeof createBackground> | null>(null);
+  const lean = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const b = (background.current = createBackground(gl, small));
+    kick(2000);
+    return () => { b.dispose(); background.current = null; };
+  }, [gl, small]);
+  useEffect(() => { if (slow) background.current?.lighten(); }, [slow, small]);
   const first = useRef(true);
   const labels = useRef(new WeakMap<Runtime, NodeListOf<HTMLElement>>());
   useEffect(() => () => { document.documentElement.dataset.gl = ""; }, []);
@@ -191,7 +199,9 @@ function Painter({ all, theme, still, touch }: { all: Set<Runtime>; theme: Theme
     gl.setScissorTest(false);
     gl.setViewport(0, 0, size.width, size.height);
     gl.clear();
-    gl.render(scene, camera);
+    const l = lean.current;
+    l.x = damp(l.x, pointer.x / window.innerWidth - 0.5, 2, clock.dt); l.y = damp(l.y, pointer.y / window.innerHeight - 0.5, 2, clock.dt);
+    if (!(import.meta.env.DEV && location.search === "?stills")) background.current?.draw(clock.dt, clock.t, theme.mix, still, size.width, size.height, touch ? 0 : l.x, touch ? 0 : l.y);
     gl.setScissorTest(true);
     for (const rt of all) {
       if (!rt.visible) continue;
@@ -220,7 +230,7 @@ function Painter({ all, theme, still, touch }: { all: Set<Runtime>; theme: Theme
   return null;
 }
 
-function Scenes({ still, small, touch }: { still: boolean; small: boolean; touch: boolean }) {
+function Scenes({ still, small, touch, slow }: { still: boolean; small: boolean; touch: boolean; slow: boolean }) {
   const gl = useThree((s) => s.gl);
   const theme = useMemo(() => createTheme(gl), [gl]);
   const list = useSyncExternalStore(stages.subscribe, stages.get);
@@ -230,9 +240,8 @@ function Scenes({ still, small, touch }: { still: boolean; small: boolean; touch
   return (
     <>
       <Conductor all={all} theme={theme} still={still} />
-      <Studio theme={theme} />
       {list.map((e) => e.near && <StageRoot key={e.id} entry={e} all={all} small={small} />)}
-      <Painter all={all} theme={theme} still={still} touch={touch} />
+      <Painter all={all} theme={theme} still={still} small={small} touch={touch} slow={slow} />
     </>
   );
 }
@@ -269,7 +278,7 @@ export default function World() {
         style={{ pointerEvents: "none" }}
       >
         {!still && <Governor dpr={dpr} max={Math.min(window.devicePixelRatio, cap)} onChange={setDpr} onGiveUp={() => { setSlow(true); kick(3000); }} />}
-        <Scenes still={still} small={small} touch={touch} />
+        <Scenes still={still} small={small} touch={touch} slow={slow || dpr < 1} />
       </Canvas>
     </div>
   );

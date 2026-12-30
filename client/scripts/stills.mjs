@@ -12,7 +12,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "
 const page = await browser.newPage();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 await page.evaluateOnNewDocument((t) => localStorage.setItem("theme", t), theme);
-const open = async (path) => { await page.goto(url + path, { waitUntil: "load" }); await page.waitForFunction(() => document.documentElement.dataset.gl === "on", { timeout: 30000 }); await page.waitForSelector("[data-stage]"); await page.addStyleTag({ content: "#root *, #root *::before, #root *::after { visibility: hidden !important } #root canvas { visibility: visible !important }" }); };
+const open = async (path) => { await page.goto(url + path + "?stills", { waitUntil: "load" }); await page.waitForFunction(() => document.documentElement.dataset.gl === "on", { timeout: 30000 }); await page.waitForSelector("[data-stage]"); await page.addStyleTag({ content: "#root *, #root *::before, #root *::after { visibility: hidden !important } #root canvas { visibility: visible !important }" }); };
 const shoot = async (scene) => {
   await page.evaluate((s) => { const r = document.querySelector(`[data-stage="${s}"]`).getBoundingClientRect(); scrollTo({ top: r.top + scrollY - Math.max(0, (innerHeight - r.height) / 2), behavior: "instant" }); }, scene);
   await wait(scene === "architecture" ? 8000 : 2600);

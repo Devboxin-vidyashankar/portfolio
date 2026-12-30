@@ -35,7 +35,7 @@ export function Architecture() {
     <section id="architecture" aria-labelledby="arch-h" className="band">
       <div className="gutter"><div className="frame">
         <Heading id="arch-h" split lead="Six layers, in the order a request meets them. Open a layer to move the camera there, and choose any part to follow its connections.">Understanding Systems. Engineering at Scale.</Heading>
-        <div role="group" aria-label="Layers" className="mt-10 hidden grid-cols-7 border-b border-line lg:grid">
+        <div role="group" aria-label="Layers" className="soft-pad mt-10 hidden grid-cols-7 border-b border-line lg:grid">
           {[{ id: "all", name: "Whole system" }, ...architectureLayers].map((l, i) => (
             <button key={l.id} type="button" aria-pressed={layer === i - 1} onClick={() => open(i - 1)}
               className={cn("-mb-px min-h-12 border-b-2 pb-3 pr-2 text-left font-semibold leading-tight transition-colors duration-300", layer === i - 1 ? "border-electric text-ink" : "border-transparent text-soft hover:text-ink")}>
@@ -70,7 +70,7 @@ export function Architecture() {
         </div></div>
       </div>
       {/* The same parts as a plain list: on small screens, and wherever 3D is unavailable. */}
-      <div className="parts-list gutter mt-8 lg:hidden"><div className="frame">
+      <div className="parts-list gutter mt-8 lg:hidden"><div className="soft-pad frame">
         {architectureLayers.map((l, i) => (
           <div key={l.id} role="group" aria-label={`${l.name} layer`} className="border-t border-line py-4">
             <h3 className="wide text-lg"><span className="mr-3 tabular-nums text-dim">{i + 1}</span>{l.name}</h3>

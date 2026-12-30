@@ -7,7 +7,7 @@ export function Education() {
   if (!list.length) return null;
   return (
     <section id="education" aria-labelledby="edu-h" className="gutter pb-[var(--section)]">
-      <div className="frame grid items-start gap-x-16 gap-y-6 border-t border-ink pt-8 lg:grid-cols-[1fr_1.7fr]">
+      <div className="soft-pad frame grid items-start gap-x-16 gap-y-6 border-t border-ink pt-8 lg:grid-cols-[1fr_1.7fr]">
         <h2 id="edu-h" className="display text-[clamp(2rem,3.6vw,3.4rem)]">Education.</h2>
         <ul className="grid gap-8">
           {list.map((e) => (

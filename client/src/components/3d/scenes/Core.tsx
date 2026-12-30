@@ -132,7 +132,7 @@ function Unit({ gap = [], show = () => true, lid = 0 }: UnitProps) {
 /* ---------- hero ---------- */
 export const heroView = ({ narrow }: { narrow?: boolean }): Camera => (narrow
   ? { az: 0.62, pol: 0.98, w: 9.4, h: 6.6, look: [0.35, 0.55, 0], sweep: 0.4, floor: 0, drift: 0.12, reach: 5 }
-  : { az: 0.62, pol: 1.0, w: 15.2, h: 7.8, look: [0, 0.6, 0], sweep: 0.45, floor: 0, shift: [0.185, -0.01], drift: 0.12, reach: 6 });
+  : { az: 0.62, pol: 1.0, w: 23, h: 11.8, look: [0, 0.6, 0], sweep: 0.45, floor: 0, shift: [0.215, -0.215], drift: 0.12, reach: 6 });
 export function HeroCore({ narrow }: { narrow?: boolean }) {
   const open = useRef(0), unit = useRef<THREE.Group>(null), deckRef = useRef<THREE.Group>(null);
   useStageFrame((rt) => {

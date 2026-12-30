@@ -26,7 +26,7 @@ function Spread({ p, flip }: { p: Project; flip: boolean }) {
     <article className="group relative">
       <Stage scene={`project:${p.slug}`} props={wide ? { side: flip ? "left" : "right" } : {}} className="h-[19rem] sm:h-[26rem] lg:h-[min(76svh,43rem)]" />
       <div className="gutter lg:absolute lg:inset-0"><div className="frame flex h-full items-center">
-        <Reveal className={cn("lg:w-[25rem] xl:w-[27rem]", flip && "lg:ml-auto")}>
+        <Reveal className={cn("soft-pad lg:w-[25rem] xl:w-[27rem]", flip && "lg:ml-auto")}>
           <p className="text-dim">{p.category}</p>
           <Title p={p} className="mt-2 text-[clamp(2.4rem,4.6vw,4.4rem)]" />
           <p className="mt-4 text-lg text-soft">{p.summary}</p>
@@ -41,7 +41,7 @@ function Spread({ p, flip }: { p: Project; flip: boolean }) {
 const Tile = ({ p, large }: { p: Project; large: boolean }) => (
   <article className="group relative flex h-full flex-col">
     <div className={cn("h-[16rem] sm:h-[20rem] [&>*]:h-full", large ? "lg:h-[24rem]" : "lg:h-[17rem]")}><Stage scene={`project:${p.slug}`} /></div>
-    <div className="mt-2 grid flex-1 content-start gap-x-8 gap-y-2 border-t border-line pt-5 transition-colors duration-300 group-hover:border-electric">
+    <div className="soft-pad mt-2 grid flex-1 content-start gap-x-8 gap-y-2 border-t border-line pt-5 transition-colors duration-300 group-hover:border-electric">
       <p className="text-[0.95rem] text-dim">{p.category}</p>
       <Title p={p} className={large ? "text-[clamp(1.9rem,3vw,2.8rem)]" : "text-[clamp(1.6rem,2.2vw,2rem)]"} />
       <p className="max-w-[56ch] text-soft">{p.summary}</p>

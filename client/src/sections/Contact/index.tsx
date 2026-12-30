@@ -76,7 +76,7 @@ export const Contact = () => (
   <section id="contact" data-tint="1" aria-labelledby="con-h" className="gutter band relative overflow-clip">
     <div className="frame grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1.1fr_1fr]">
       <div>
-        <Reveal>
+        <Reveal className="soft-pad">
           <h2 id="con-h" className="display max-w-[14ch] text-[clamp(2.6rem,5.6vw,5.4rem)]">Let's Build Something Extraordinary.</h2>
           <p className="mt-4 max-w-[50ch] text-lg text-soft">Have a product to build, a system to untangle or an AI feature that needs to be dependable? Tell me about it.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">

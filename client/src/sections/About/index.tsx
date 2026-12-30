@@ -16,7 +16,7 @@ export function About() {
           <Stage drag scene="about" props={{ active }} onPick={(id) => setActive(active === Number(id) ? -1 : Number(id))} className="h-[27rem] max-lg:-mx-5 lg:h-[46rem]">
             {about.pillars.map((p, i) => <Tag key={p.title} node={`l${i}`} on={active === i} onClick={() => setActive(active === i ? -1 : i)}>{p.items[0]}</Tag>)}
           </Stage>
-          <ul className="border-b border-line">
+          <ul className="soft-pad border-b border-line">
             {about.pillars.map((p, i) => (
               <li key={p.title} onPointerEnter={(e) => { if (e.pointerType !== "touch") setActive(i); }} onPointerLeave={(e) => { if (e.pointerType !== "touch") setActive(-1); }} className={cn("border-t py-6 transition-[border-color,padding] duration-500 ease-machine", active === i ? "border-electric lg:pl-4" : "border-line")}>
                 <h3 className={cn("wide text-[1.4rem] transition-colors", active === i && "text-accent")}>{p.title}</h3>
@@ -27,7 +27,7 @@ export function About() {
           </ul>
         </div>
         <Reveal>
-          <dl className="mt-16 grid gap-x-12 gap-y-9 sm:grid-cols-2 lg:grid-cols-6">
+          <dl className="soft-pad mt-16 grid gap-x-12 gap-y-9 sm:grid-cols-2 lg:grid-cols-6">
             {about.principles.map((p, i) => (
               <div key={p.title} className={cn("border-t border-ink pt-4", i < 2 ? "lg:col-span-3" : "lg:col-span-2", i === 4 && "sm:max-lg:col-span-2")}>
                 <dt className="wide text-lg">{p.title}</dt><dd className={cn("m-0 mt-2 max-w-[52ch] text-soft", i < 2 && "text-xl leading-normal")}>{p.body}</dd>

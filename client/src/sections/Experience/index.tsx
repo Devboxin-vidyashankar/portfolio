@@ -16,7 +16,7 @@ export const Experience = () => (
   <section id="journey" aria-labelledby="exp-h" className="gutter band">
     <div className="frame">
       <Heading id="exp-h">My Professional Journey.</Heading>
-      <ol className="mt-12 grid gap-20">
+      <ol className="soft-pad mt-12 grid gap-20">
         {experience.map((e) => {
           const lists = [["Responsibilities", e.responsibilities], ["Technical leadership", e.leadership], ["Architecture decisions", e.architectureDecisions], ["Production deployment", e.deployment]] as const;
           return (

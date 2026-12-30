@@ -36,9 +36,6 @@ export const stages = {
   update(e: StageEntry, patch: Partial<StageEntry>) { Object.assign(e, patch); emit(); kick(); },
 };
 
-/** Values the background environment follows. */
-export const ambience = { page: 0, tint: 0 };
-
 /** With reduced motion, frames are only drawn for a moment after something changed. */
 export const demand = { until: 0 };
 export const kick = (ms = 900) => { demand.until = Math.max(demand.until, performance.now() + ms); };

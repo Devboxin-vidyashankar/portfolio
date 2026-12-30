@@ -27,14 +27,14 @@ export function GitHub() {
       <div className="frame">
         <Heading id="gh-h" split lead={`Most of my work lives in private client repositories. These are the public ones${languages.length > 0 ? `, written in ${languages.join(", ")}` : ""}.`}>Code in the Open.</Heading>
         {c && (
-          <figure className="mt-10">
+          <figure className="soft-pad mt-10">
             <div aria-hidden className="grid grid-flow-col grid-rows-7 gap-[3px]">
               {c.weeks.flat().map((n, i) => <span key={i} className="aspect-square rounded-[2px] bg-electric" style={{ opacity: n ? Math.min(1, 0.3 + n * 0.12) : 0.08 }} />)}
             </div>
             <figcaption className="mt-3 text-soft">{c.total.toLocaleString("en-IN")} contributions in the last year</figcaption>
           </figure>
         )}
-        <div className="mt-10">
+        <div className="soft-pad mt-10">
           <ul>
             {repos.map((r) => (
               <li key={r.name} className="border-t border-line last:border-b">

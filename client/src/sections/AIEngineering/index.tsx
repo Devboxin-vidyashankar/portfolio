@@ -47,7 +47,7 @@ function Workflow() {
   const used = (id: string) => !/^[at]/.test(id) || run.route.includes(Number(id[1]));
   return (
     <div>
-      <div className="gutter"><div className="frame flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-line pt-6">
+      <div className="gutter"><div className="soft-pad frame flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-line pt-6">
         <p className="max-w-[56ch] text-soft">A conceptual demonstration with scripted steps. It shows the pattern I am studying, not a live system. Choose any part to see what it does.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label="Example request" value={run.id} items={agentRuns} onChange={(id) => { setRun(agentRuns.find((r) => r.id === id)!); setChosen(null); setStep(0); setPlaying(true); }} />
@@ -61,7 +61,7 @@ function Workflow() {
           {agentParts.filter((p) => !narrow || p.id === part.id).map((p) => <Tag key={p.id} node={p.id} on={p.id === chosen || (!chosen && p.step === step && p.id !== "mem" && used(p.id))} onClick={() => choose(p.id)}>{p.name}</Tag>)}
         </Stage>
       </div>
-      <div className="gutter"><div className="frame">
+      <div className="gutter"><div className="soft-pad frame">
         <ol aria-label="Run log" className="grid grid-cols-7 gap-x-2 lg:gap-x-4">
           {flowStages.map((name, i) => (
             <li key={name} className="min-w-0">
@@ -95,14 +95,14 @@ export const AIEngineering = () => (
     </div></div>
     <div className="mt-10"><Workflow /></div>
     <div className="gutter mt-[clamp(3.5rem,6vw,6rem)]"><div className="frame grid gap-x-16 gap-y-12 lg:grid-cols-[1.2fr_1fr]">
-      <Reveal>
+      <Reveal className="soft-pad">
         <p className="font-semibold text-good">Implemented in a project</p>
         <h3 className="display mt-3 text-[clamp(1.9rem,3.2vw,3rem)]">{aiImplemented.title}</h3>
         <p className="mt-5 max-w-[60ch] text-lg text-soft">{aiImplemented.body}</p>
         <Topics list={aiImplemented.points} />
         <Button asChild variant="text" className="mt-3"><Link to={`/work/${aiImplemented.project}`}>Read the HISAAB case study<ArrowUpRight /></Link></Button>
       </Reveal>
-      <Reveal>
+      <Reveal className="soft-pad">
         <p className="font-semibold text-accent">Studying, not claimed as production work</p>
         <h3 className="display mt-3 text-[clamp(1.9rem,3.2vw,3rem)]">Agents, orchestration and retrieval</h3>
         <Topics list={aiExploring} dashed />

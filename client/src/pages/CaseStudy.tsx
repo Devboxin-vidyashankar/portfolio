@@ -33,7 +33,7 @@ export function CaseStudy() {
     <article key={p.slug} className="pt-24">
       <div className="gutter"><div className="frame">
         <SectionLink to="work" className="inline-flex min-h-11 items-center gap-2 text-soft hover:text-ink"><ArrowLeft className="size-5" />All work</SectionLink>
-        <div className="rise mt-4 grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.15fr_1fr]">
+        <div className="soft-pad rise mt-4 grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.15fr_1fr]">
           <div><p className="text-lg text-dim">{p.category}</p><h1 className="display mt-2 text-[clamp(2.8rem,8vw,7rem)]">{p.title}</h1></div>
           <p className="max-w-[56ch] text-[clamp(1.1rem,1.4vw,1.3rem)] leading-normal text-soft lg:pb-3">{p.overview}</p>
         </div>
@@ -44,7 +44,7 @@ export function CaseStudy() {
       </Stage>
 
       <div className="gutter"><div className="frame">
-        <section aria-labelledby="arch">
+        <section aria-labelledby="arch" className="soft-pad">
           <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
             <h2 id="arch" className={h2}>Architecture</h2>
             <p className="max-w-[52ch] text-soft">Choose a layer to find it in the model. The model illustrates how the product works; it is not a screenshot.</p>
@@ -64,7 +64,7 @@ export function CaseStudy() {
           </ol>
         </section>
 
-        <div className="mt-[clamp(3rem,6vw,6rem)] grid items-start gap-x-16 gap-y-12 lg:grid-cols-[1fr_1.25fr]">
+        <div className="soft-pad mt-[clamp(3rem,6vw,6rem)] grid items-start gap-x-16 gap-y-12 lg:grid-cols-[1fr_1.25fr]">
           <section aria-labelledby="part">
             <h2 id="part" className={h2}>My contribution</h2>
             <p className="mt-5 text-xl font-medium">{p.role}</p>
@@ -85,7 +85,7 @@ export function CaseStudy() {
         {p.thumbnail && <img src={p.thumbnail} alt={`${p.title} interface`} loading="lazy" className="mt-14 w-full rounded-2xl shadow-[var(--panel-shadow)]" />}
 
         {(p.challenges.length > 0 || site.showPlaceholders) && (
-          <section aria-labelledby="chal" className="mt-[clamp(3rem,6vw,6rem)]">
+          <section aria-labelledby="chal" className="soft-pad mt-[clamp(3rem,6vw,6rem)]">
             <h2 id="chal" className={h2}>Implementation details</h2>
             {p.challenges.length ? p.challenges.map((c) => (
               <div key={c.problem} className="mt-7 grid gap-x-16 gap-y-3 border-t border-line pt-7 lg:grid-cols-[1fr_1.25fr]">
@@ -96,7 +96,7 @@ export function CaseStudy() {
           </section>
         )}
 
-        <Link to={`/work/${next.slug}`} className="group mt-[clamp(3rem,6vw,6rem)] flex items-center justify-between gap-6 border-t border-line py-12">
+        <Link to={`/work/${next.slug}`} className="soft-pad group mt-[clamp(3rem,6vw,6rem)] flex items-center justify-between gap-6 border-t border-line py-12">
           <span><span className="block text-dim">Next project</span><span className="display mt-2 block text-[clamp(2.2rem,6vw,5rem)]">{next.title}</span></span>
           <ArrowRight aria-hidden className="size-10 shrink-0 transition-transform duration-300 ease-machine group-hover:translate-x-2" />
         </Link>

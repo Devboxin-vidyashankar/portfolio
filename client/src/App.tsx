@@ -4,6 +4,7 @@ import { Backdrop } from "@/components/3d/Backdrop";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { useSections } from "@/hooks/useSections";
+import { useCampusScroll } from "@/hooks/useCampusScroll";
 import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import { scrollToId } from "@/utils/scroll";
 import { site } from "@/data/site";
@@ -15,6 +16,7 @@ export default function App() {
   const { pathname, hash } = useLocation();
   useSmoothScroll();
   const active = useSections(pathname);
+  useCampusScroll(pathname);
 
   useEffect(() => {
     if (pathname === "/") document.title = `${site.name} | ${site.roles.join(", ")}`;

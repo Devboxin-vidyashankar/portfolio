@@ -98,6 +98,14 @@
 .tag[data-side="true"] > * { left: 2.6rem; bottom: auto; top: 0; transform: translateY(-50%); }
 
 .backdrop-wash { background: var(--bg); }
+/* Without WebGL: a drawn skyline, washed toward the page colour so text stays clear. */
+html[data-gl="off"] .backdrop-wash { background: linear-gradient(color-mix(in srgb, var(--bg) 72%, transparent), color-mix(in srgb, var(--bg) 60%, transparent)), url("/images/campus-light.svg") center bottom / cover, var(--bg); }
+html[data-gl="off"][data-theme="dark"] .backdrop-wash { background: linear-gradient(color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 45%, transparent)), url("/images/campus-dark.svg") center bottom / cover, var(--bg); }
+
+/* A soft, edgeless backing that keeps text readable over the 3D campus. */
+:where(.soft-pad) { position: relative; }
+.soft-pad::before { content: ""; position: absolute; inset: -0.5rem -1rem; z-index: -1; border-radius: 1.5rem; background: color-mix(in srgb, var(--bg) 82%, transparent); box-shadow: 0 0 34px 22px color-mix(in srgb, var(--bg) 66%, transparent); pointer-events: none; }
+html[data-gl="off"] .soft-pad::before { display: none; }
 
 /* Labels pinned to 3D positions. Hidden until the scene is running, so they never pile up in a corner. */
 [data-node] { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; }

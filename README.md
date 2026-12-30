@@ -1,7 +1,8 @@
 # Vidyashankar Yadav: portfolio
 
-An interactive 3D portfolio with light and dark themes. One shared WebGL canvas runs behind the page, and every section
-and project has its own 3D model in it: an engineering core, a working model per technology group, a six-layer
+An interactive 3D portfolio with light and dark themes. One shared WebGL canvas runs behind the page. It holds a futuristic
+technology campus that the camera travels through as the page scrolls, and in front of it every section and project has
+its own 3D model: an engineering core, a working model per technology group, a six-layer
 architecture stair, an agent processing line and one scene for each project.
 
 | Part | Stack |
@@ -92,13 +93,27 @@ To follow the visitor's device instead, set `data-theme-default="system"` on `<h
 forbids inline scripts. Page colours are the variables at the top of `src/styles/index.css`; 3D colours are in
 `src/components/3d/materials.ts`.
 
-## How the 3D works
+## The campus
+
+All paths are under `client/src/components/background3d/`.
+
+- `path.ts` is the camera route. A waypoint with `section: "id"` is where the camera stands when that page section is in view,
+  so reordering or resizing sections needs no other change. `shift` moves the view beside the text, `calm` veils it.
+- `layout.ts` places every structure, as plain data. `npm test` fails if the camera route runs into one.
+- `scene.ts` builds it (instanced, one draw call per shape and material) and animates traffic, data streams, the neural network
+  and lifts. `materials.ts` holds the day and night looks and the façade, ground and sky shaders.
+- `background.ts` drives it from scroll position and theme. `hooks/useCampusScroll.ts` measures the sections with ScrollTrigger.
+
+Everything is generated in code: no model or texture files. Phones get fewer details and no shadows, slow GPUs lose shadows
+and particles, reduced motion cuts between section viewpoints, and without WebGL a drawn skyline (`public/images/campus-*.svg`) is shown.
+
+## How the 3D models work
 
 All paths are under `client/src/components/3d/`.
 
 - `Stage.tsx` is a window in the page: `<Stage scene="hero" />`. It loads no Three.js. Children with `data-node="id"` are
   ordinary page elements that follow the matching `<Anchor id>` in the scene.
-- `World.tsx` owns the single renderer. It draws the background, then each stage that is on screen, in its own rectangle.
+- `World.tsx` owns the single renderer. It draws the campus, then each stage that is on screen, in its own rectangle.
 - `scenes/` holds the scenes, registered by name in `scenes/index.ts`. `projects.tsx` has one scene per project, keyed by slug.
   The labels of its parts, and the architecture layer each belongs to, are in `src/data/projectParts.ts` (checked by `npm test`).
 - `Diagram.tsx` turns a list of components and cables into a scene: placement, callouts, selection and moving signals.

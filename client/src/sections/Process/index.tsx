@@ -31,7 +31,7 @@ export function Process() {
               <p className="tabular-nums text-dim">Step {i + 1} of {processSteps.length}</p>
             </div>
           </div>
-          <ol ref={list} onScroll={swipe} data-lenis-prevent-horizontal className="relative max-lg:-mx-5 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none] lg:py-[14vh]">
+          <ol ref={list} onScroll={swipe} data-lenis-prevent-horizontal className="soft-pad relative max-lg:-mx-5 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none] lg:py-[14vh]">
             {processSteps.map((p, k) => (
               <li key={p.title} aria-current={k === i ? "step" : undefined} className={cn("border-t py-6 transition-[border-color] duration-500 max-lg:w-[82%] max-lg:shrink-0 max-lg:snap-center sm:max-lg:w-[46%] lg:py-8", k === i ? "border-electric" : "border-line")}>
                 <button type="button" onClick={() => show(k)} className="flex w-full items-baseline gap-4 text-left">
