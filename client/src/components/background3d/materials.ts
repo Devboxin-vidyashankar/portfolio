@@ -76,7 +76,7 @@ function facade(day: string, night: string, round: boolean) {
         float side=step(abs(vLN.y),.5);
         float u=${round ? "atan(vL.z,vL.x)*length(vL.xz)" : "(abs(vLN.x)>.5?vL.z:vL.x)"};
         vec2 cell=vec2(u/2.1,vY/3.4); vec2 f=fract(cell), fw=fwidth(cell);
-        float near=1.-smoothstep(.12,.55,max(fw.x,fw.y));
+        float near=1.-smoothstep(.22,.75,max(fw.x,fw.y));
         float line=max(1.-smoothstep(.04,.04+fw.x*1.5,f.x), 1.-smoothstep(.13,.13+fw.y*1.5,f.y));
         float frame=mix(.22,line,near)*side;
         diffuseColor.rgb=mix(diffuseColor.rgb, mix(vec3(.82,.85,.88),vec3(.03,.045,.09),uMix), frame);

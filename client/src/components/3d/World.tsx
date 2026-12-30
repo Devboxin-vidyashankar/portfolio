@@ -136,22 +136,20 @@ function StageRoot({ entry, all, small }: { entry: StageEntry; all: Set<Runtime>
 }
 
 /**
- * Keeps motion smooth on modest GPUs. Judges the median of 90 frames, so a single hitch while a scene loads changes nothing.
- * If even the lowest resolution is too slow, the scenes stop moving and are drawn on demand.
+ * Keeps motion smooth on modest GPUs without ever lowering the resolution, so nothing turns soft. Judges the median of
+ * 90 frames. Slow frames first cost the campus its shadows and particles; if that is not enough, the scenes stop moving
+ * and are drawn on demand.
  */
-function Governor({ dpr, max, onChange, onGiveUp }: { dpr: number; max: number; onChange: (d: number) => void; onGiveUp: () => void }) {
-  const s = useRef({ frames: [] as number[], drops: 0, bad: 0 });
+function Governor({ onLighten, onGiveUp }: { onLighten: () => void; onGiveUp: () => void }) {
+  const s = useRef({ frames: [] as number[], light: false, bad: 0 });
   useFrame((_, dt) => {
     const g = s.current;
     if (g.frames.push(dt) < 90) return;
     const mid = g.frames.sort((a, b) => a - b)[45];
     g.frames = [];
-    if (mid > 1 / 38) {
-      if (dpr > 0.8) { g.drops++; onChange(Math.max(0.75, dpr * 0.8)); } else if (mid > 1 / 22 && ++g.bad >= 3) onGiveUp();
-    } else {
-      g.bad = 0;
-      if (mid < 1 / 55 && dpr < max && g.drops < 2) onChange(Math.min(max, dpr * 1.25));
-    }
+    if (mid <= 1 / 38) g.bad = 0;
+    else if (!g.light) { g.light = true; onLighten(); }
+    else if (mid > 1 / 22 && ++g.bad >= 3) onGiveUp();
   });
   return null;
 }
@@ -250,9 +248,10 @@ export default function World() {
   const small = useMedia("(max-width: 1023px)");
   const touch = useMedia("(pointer: coarse)");
   const reduced = useReducedMotion();
-  const cap = small ? 1.6 : 1.75;
   const [slow, setSlow] = useState(false);
-  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, cap));
+  const [light, setLight] = useState(false);
+  /* The screen's own resolution, up to 2x. */
+  const dpr = Math.min(window.devicePixelRatio, 2);
   const still = reduced || slow;
 
   useEffect(() => {
@@ -277,8 +276,8 @@ export default function World() {
         resize={{ scroll: false }}
         style={{ pointerEvents: "none" }}
       >
-        {!still && <Governor dpr={dpr} max={Math.min(window.devicePixelRatio, cap)} onChange={setDpr} onGiveUp={() => { setSlow(true); kick(3000); }} />}
-        <Scenes still={still} small={small} touch={touch} slow={slow || dpr < 1} />
+        {!still && <Governor onLighten={() => setLight(true)} onGiveUp={() => { setSlow(true); kick(3000); }} />}
+        <Scenes still={still} small={small} touch={touch} slow={slow || light} />
       </Canvas>
     </div>
   );

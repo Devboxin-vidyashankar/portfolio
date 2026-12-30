@@ -55,11 +55,11 @@ function Form() {
   return (
     <form ref={form} onSubmit={submit} noValidate className="grid gap-5" aria-label="Contact form">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Input id="name" name="name" label="Name" autoComplete="name" maxLength={100} error={errors.name} onInput={clear("name")} />
-        <Input id="email" name="email" type="email" label="Email" autoComplete="email" maxLength={200} error={errors.email} onInput={clear("email")} />
+        <Input id="name" name="name" label="Name" autoComplete="name" placeholder="Your full name" maxLength={100} error={errors.name} onInput={clear("name")} />
+        <Input id="email" name="email" type="email" label="Email" autoComplete="email" placeholder="you@example.com" maxLength={200} error={errors.email} onInput={clear("email")} />
       </div>
-      <Input id="subject" name="subject" label="Subject" maxLength={150} error={errors.subject} onInput={clear("subject")} />
-      <Textarea id="message" name="message" label="Message" maxLength={4000} error={errors.message} onInput={clear("message")} />
+      <Input id="subject" name="subject" label="Subject" placeholder="What is this about?" maxLength={150} error={errors.subject} onInput={clear("subject")} />
+      <Textarea id="message" name="message" label="Message" placeholder="Tell me about your project, timeline and what you need help with." maxLength={4000} error={errors.message} onInput={clear("message")} />
       <div aria-hidden className="absolute -left-[9999px]"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <Button type="submit" disabled={state.kind === "sending"} className="w-full sm:w-auto sm:justify-self-start">
         {state.kind === "sending" ? <><LoaderCircle className="animate-spin" />Sending</> : <>Send message<Send /></>}

@@ -3,7 +3,7 @@ import { Monogram } from "@/components/common/Monogram";
 import { site } from "@/data/site";
 
 export const Footer = () => (
-  <footer className="gutter relative border-t border-line bg-bg/85 py-8">
+  <footer className="gutter relative soft-pad border-t border-line py-8">
     <div className="frame flex flex-wrap items-center justify-between gap-6 text-dim">
       <div className="flex items-center gap-4"><Monogram className="h-6 text-ink" /><p>© {new Date().getFullYear()} {site.name}, {site.location}</p></div>
       <SocialLinks />

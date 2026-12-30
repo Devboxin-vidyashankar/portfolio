@@ -61,7 +61,7 @@ export function createCampus(renderer: THREE.WebGLRenderer, small: boolean) {
   const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(700, 32, 16)), keep(skyMaterial()));
   sky.frustumCulled = false;
   sky.renderOrder = -1;
-  const fog = new THREE.Fog("#ffffff", 70, small ? 520 : 680);
+  const fog = new THREE.Fog("#ffffff", small ? 130 : 180, small ? 620 : 820);
   scene.fog = fog;
   const hemi = new THREE.HemisphereLight("#ffffff", "#8b97ad", 1);
   const sun = new THREE.DirectionalLight("#fff4e2", 2);

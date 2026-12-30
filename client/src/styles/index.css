@@ -80,7 +80,6 @@
 @utility frame { width: 100%; max-width: 92rem; margin-inline: auto; }
 @utility band { padding-block: var(--section); }
 
-@utility panel { background: var(--panel); box-shadow: var(--panel-shadow); }
 @utility frost { background: var(--frost); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -14px #0b163080; }
 
 /* Callouts: a leader line rises from the part and carries its name, as on a technical drawing. */
@@ -102,10 +101,10 @@
 html[data-gl="off"] .backdrop-wash { background: linear-gradient(color-mix(in srgb, var(--bg) 72%, transparent), color-mix(in srgb, var(--bg) 60%, transparent)), url("/images/campus-light.svg") center bottom / cover, var(--bg); }
 html[data-gl="off"][data-theme="dark"] .backdrop-wash { background: linear-gradient(color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 45%, transparent)), url("/images/campus-dark.svg") center bottom / cover, var(--bg); }
 
-/* A soft, edgeless backing that keeps text readable over the 3D campus. */
-:where(.soft-pad) { position: relative; }
-.soft-pad::before { content: ""; position: absolute; inset: -0.5rem -1rem; z-index: -1; border-radius: 1.5rem; background: color-mix(in srgb, var(--bg) 76%, transparent); box-shadow: 0 0 30px 18px color-mix(in srgb, var(--bg) 58%, transparent); pointer-events: none; }
-html[data-gl="off"] .soft-pad::before { display: none; }
+/* Text stands directly on the 3D campus: no boxes, only a glow hugging the letters, and stronger ink to read by. */
+.soft-pad, .panel { --soft: var(--ink); --dim: color-mix(in srgb, var(--ink) 84%, var(--bg)); text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 14px var(--bg); }
+:is(.soft-pad, .panel) :where(p, li, dt, dd, label) { font-weight: 500; }
+:is(.soft-pad, .panel) :where(.bg-electric, .bg-ink, .field) { text-shadow: none; }
 
 /* Labels pinned to 3D positions. Hidden until the scene is running, so they never pile up in a corner. */
 [data-node] { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; }
@@ -125,6 +124,7 @@ html[data-gl="off"] .parts-list { display: block; }
 
 .field { width: 100%; min-height: 3rem; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent); background: var(--surface); padding: 0.75rem 0.95rem; font-size: 1rem; color: var(--ink); transition: border-color 0.2s; }
 .field:hover { border-color: color-mix(in srgb, var(--ink) 60%, transparent); }
+.field::placeholder { color: var(--dim); opacity: 0.85; }
 .field:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .field[aria-invalid="true"] { border-color: var(--bad); }
 
